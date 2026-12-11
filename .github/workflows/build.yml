@@ -1,28 +1,42 @@
 name: Build GlassBar
+
 # 推送代码或手动触发时，在云端 macOS 上编译出 .deb
-# 公开仓库：无限免费分钟；私有仓库：免费额度按 10 倍消耗 macOS 分钟
 on:
   push:
   workflow_dispatch:
+
 jobs:
   build:
+    # macos-14 已于 2026-11 被 GitHub 退役，需用 macos-15（Apple Silicon）
     runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Install build dependencies
         run: brew install ldid dpkg xz make
+
       - name: Clone Theos
         run: |
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+
       - name: Build package
         run: |
+          # 自动定位工程目录（Makefile 可能在仓库根目录或子文件夹里）
+          PROJ_DIR=$(dirname "$(find . -name Makefile | head -1)")
+          if [ -z "$PROJ_DIR" ] || [ ! -f "$PROJ_DIR/Makefile" ]; then
+            echo "::error::未找到 Makefile，请确认工程文件已上传到仓库"
+            exit 1
+          fi
+          echo "构建目录: $PROJ_DIR"
+          cd "$PROJ_DIR"
           make clean
           make package FINALPACKAGE=1
+
       - name: Upload .deb
         uses: actions/upload-artifact@v4
         with:
           name: GlassBar-deb
-          path: packages/*.deb
+          path: "**/packages/*.deb"

@@ -1,0 +1,28 @@
+name: Build GlassBar
+# 推送代码或手动触发时，在云端 macOS 上编译出 .deb
+# 公开仓库：无限免费分钟；私有仓库：免费额度按 10 倍消耗 macOS 分钟
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: brew install ldid dpkg xz make
+      - name: Clone Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+      - name: Build package
+        run: |
+          make clean
+          make package FINALPACKAGE=1
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassBar-deb
+          path: packages/*.deb

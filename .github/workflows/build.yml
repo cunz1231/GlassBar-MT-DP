@@ -11,32 +11,43 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install build dependencies
         run: brew install ldid dpkg xz make
 
       - name: Clone Theos
         run: |
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos"
+          git clone https://github.com/theos/theos.git "$HOME/theos"
+          # 子模块失败不阻断（用 Xcode SDK 时非必需）
+          git -C "$HOME/theos" submodule update --init --recursive || \
+            echo "警告：Theos 子模块下载失败，但不影响使用 Xcode SDK 构建"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
 
       - name: Build package
         run: |
+          echo "===== 环境信息 ====="
+          sw_vers
+          xcodebuild -version | head -2
+          make --version | head -1
+          echo "THEOS=$THEOS"
+          ls "$THEOS/makefiles/common.mk" 2>/dev/null || echo "警告：$THEOS/makefiles/common.mk 不存在"
+
           # 自动定位工程目录（Makefile 可能在仓库根目录或子文件夹里）
           PROJ_DIR=$(dirname "$(find . -name Makefile | head -1)")
           if [ -z "$PROJ_DIR" ] || [ ! -f "$PROJ_DIR/Makefile" ]; then
             echo "::error::未找到 Makefile，请确认工程文件已上传到仓库"
             exit 1
           fi
-          echo "构建目录: $PROJ_DIR"
+          echo "===== 构建目录: $PROJ_DIR ====="
           cd "$PROJ_DIR"
           make clean
           make package FINALPACKAGE=1
 
       - name: Upload .deb
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: GlassBar-deb
           path: "**/packages/*.deb"

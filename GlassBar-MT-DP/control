@@ -1,0 +1,10 @@
+Package: com.example.glassbar
+Name: GlassBar 玻璃标签栏（美团/大众点评）
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: 给美团和大众点评的底部标签栏加上毛玻璃质感：支持样式、圆角、内缩、隐藏文字、隐藏与排序标签。长按标签栏呼出设置面板。
+Maintainer: You <you@example.com>
+Author: You <you@example.com>
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 14.0)
+Filter: com.meituan.imeituan; com.dianping.dpscope
